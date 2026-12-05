@@ -1,0 +1,1569 @@
+:root {
+    --kitkat-bar-background: rgba(0, 0, 0, 0.25); /* Semi-transparent black for bars (more transparent) */
+    --kitkat-text-color: #ffffff;
+    --app-icon-size: 56px; 
+    --dock-height: 80px; /* Height for the dock row */
+    --nav-height: 48px;
+    --status-height: 24px;
+    --app-drawer-icon-size: 64px; /* Slightly larger icon for the central drawer button */
+}
+
+/* Add Cambridge font for the Google text */
+@font-face {
+    font-family: 'CambridgeSerial';
+    src: url('/Cambridge-Serial Regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Google widget styling */
+#google-widget {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: calc(var(--status-height) + 2cm); /* 2cm below the status bar */
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(230, 230, 230, 0.40); /* slightly more grayish and more transparent */
+    z-index: 12;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    pointer-events: auto;
+}
+
+/* Left text: use Cambridge font and dark text for contrast on white bg */
+#google-widget .google-left {
+    font-family: 'CambridgeSerial', 'Roboto', sans-serif;
+    color: #ffffff; /* keep text white as requested */
+    font-size: 20px;
+    letter-spacing: 0;
+    margin-left: 6px;
+    user-select: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6); /* added subtle dark shadow so white text remains readable on semi-transparent white bg */
+}
+
+/* Right icon: constrained and sitting on the right side (>) */
+#google-widget .google-right {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    margin-right: 6px;
+    filter: brightness(1) saturate(1);
+    pointer-events: none;
+    display: block;
+}
+
+/* Ensure widget does not interfere with the status bar or nav interactions on small screens */
+@media (max-width: 420px) {
+    #google-widget {
+        left: 8px;
+        right: 8px;
+        height: 40px;
+        top: calc(var(--status-height) + 1.8cm);
+    }
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: 'Roboto', sans-serif;
+    color: var(--kitkat-text-color);
+}
+
+#android-screen {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    /* Background setup using the provided asset */
+    background-image: url('/Macro_leave.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: rgba(0, 0, 0, 0.1); 
+}
+
+/* --- Status Bar (Top) --- */
+#status-bar {
+    height: var(--status-height);
+    width: 100%;
+    display: flex;
+    justify-content: flex-end; /* icons then time on right */
+    align-items: center;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 500;
+    background: #000000; /* solid black background (no transparency) */
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+    z-index: 10;
+}
+
+/* Ensure status icon images are sized and spaced nicely */
+#status-icons {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* increased spacing for larger icons */
+    margin-right: 10px;
+}
+
+#status-icons .status-icon img {
+    display: block;
+    width: 22px; /* increased from 18px */
+    height: 22px; /* increased from 18px */
+    object-fit: contain;
+    filter: brightness(1.0);
+}
+
+/* Slight spacing for the time when it's on the right next to battery */
+#time {
+    letter-spacing: 0.5px;
+    margin-left: 6px;
+    margin-right: 6px;
+    color: var(--kitkat-text-color);
+    font-size: 14px;
+}
+
+#time {
+    letter-spacing: 0.5px;
+}
+
+#status-icons .status-icon {
+    margin-left: 5px;
+    font-size: 12px;
+}
+
+/* --- Home Content Area --- */
+#home-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Ensures dock stays at the bottom */
+    padding: 16px;
+    /* Remove explicit bottom padding for dock placement */
+    padding-bottom: 0; 
+    position: relative; /* Context for absolute positioned App Drawer */
+}
+
+/* App Grid (Base grid layout) */
+.app-grid {
+    /* Grid properties shared by dock and drawer, but currently only used for the drawer */
+    display: grid;
+    /* 5 columns across */
+    grid-template-columns: repeat(5, 1fr);
+    /* Force a 6-row layout so the drawer shows 5x6 slots (rows expand evenly) */
+    grid-template-rows: repeat(6, minmax(64px, 1fr));
+    gap: 10px 8px;
+    padding: 16px;
+
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+
+    /* Make the grid fill from right to left (row-wise) instead of slot-by-slot LTR */
+    direction: rtl;
+    /* ensure denser packing if needed while preserving row-wise fill */
+    grid-auto-flow: row;
+}
+
+/* Keep the internal content of each app item in normal LTR reading order */
+.app-grid .app-container {
+    direction: ltr;
+}
+
+#app-drawer-view {
+    position: absolute; /* Takes over the content area */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Overlay background */
+    background: rgba(0, 0, 0, 0.35); 
+    backdrop-filter: blur(5px);
+    z-index: 5;
+    transition: opacity 0.3s ease;
+}
+
+#map-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 6; /* Higher than drawer */
+    background: #DDDDDD; /* Map background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#recents-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 7; /* Highest layer for full overlay */
+    background: none; /* removed the semi-transparent background */
+    backdrop-filter: none;
+    padding: 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    /* Center recents container in the actual middle of the view */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px; /* keep some inset for small screens */
+}
+
+/* Banner-style recent rows */
+.recents-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px;
+    /* Center the recents container within the recents view */
+    width: fit-content;
+    /* remove margin:auto so parent flexbox centers it */
+    margin: 0;
+    direction: rtl;           /* make layout right-to-left so items anchor to the right */
+    align-items: flex-end;    /* ensure rows align to the right edge */
+    /* Let the outer recents view handle scrolling so individual cards don't show their own scrollbars */
+    max-height: none;
+    overflow: visible;
+    -webkit-overflow-scrolling: touch;
+}
+
+.recents-row {
+    position: relative;
+    width: 260px;
+    height: 180px;
+    background: rgba(0,0,0,0.6); /* translucent black cards (more transparent) */
+    border-radius: 10px;
+    overflow: visible; /* allow icon and label to overflow */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    padding: 12px 16px;
+    box-sizing: border-box;
+    color: #fff;
+    /* extra bottom padding so the outside label has space */
+    padding-bottom: 28px;
+}
+
+/* Swipe-away animation applied when the user swipes the card up to close it.
+   Uses GPU-friendly transform + opacity transitions and disables interactions while animating. */
+.recents-row.swipe-close {
+    transform: translateY(-120px) scale(0.98);
+    opacity: 0;
+    transition: transform 260ms cubic-bezier(.2,.9,.2,1), opacity 220ms linear;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* Swipe-away downwards: mirrors the upward swipe but moves down. */
+.recents-row.swipe-close-down {
+    transform: translateY(120px) scale(0.98);
+    opacity: 0;
+    transition: transform 260ms cubic-bezier(.2,.9,.2,1), opacity 220ms linear;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* App icon thumbnail positioned in the top-left corner of the card and allowed to overflow */
+.recents-row .recents-app-thumb {
+    position: absolute;
+    /* place at top-left and offset so ~50% is outside the card */
+    left: -28px;
+    top: -28px;
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.03);
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+}
+
+/* Main tappable area inside the card */
+.recents-row .meta {
+    flex: 1;
+    display: block;
+    padding-top: 8px; /* leave space for the top icon overlap */
+}
+
+/* Label moved outside the card: positioned under the card and slightly shifted left (near the corner but not in it) */
+.recents-label {
+    position: absolute;
+    top: calc(100% + 8px); /* below the card */
+    left: -12px;            /* nudged slightly left (towards '<') but not at the extreme corner */
+    font-size: 14px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    width: 160px;           /* constrain width so long names truncate neatly */
+    text-align: left;
+    transform-origin: left top;
+}
+
+/* Small accent when active */
+.recents-row.active {
+    background: rgba(255, 255, 255, 0.04); /* subtler active highlight */
+}
+
+/* Hide the old header rule if present */
+#recents-view h1 {
+    display: none;
+}
+
+#leaflet-map {
+    width: 100%;
+    height: 100%;
+}
+
+.hidden-view {
+    display: none !important;
+}
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    transition: transform 0.1s;
+    touch-action: manipulation;
+}
+
+.app-icon {
+    width: var(--app-icon-size);
+    height: var(--app-icon-size);
+    min-width: var(--app-icon-size); 
+    min-height: var(--app-icon-size);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 28px;
+    cursor: pointer;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    border-radius: 20%; 
+    transition: background-color 0.1s;
+}
+
+/* Ensure any <img> inside app icons fills the space and is visible */
+.app-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.grid-icon {
+    /* Removed background as requested (KitKat app icons often relied on drawable backgrounds provided by the OS, but here we strip the placeholder) */
+    background: none; 
+    margin-bottom: 5px;
+}
+
+.app-label {
+    font-size: 12px;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 2px;
+}
+
+
+/* --- Home Dock (Bottom of Home Screen) --- */
+/* Floating App Drawer Opener specific styles */
+.floating-opener-button {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 90px; /* Moved up by approx 2cm from previous position (24px + ~66px) */
+    z-index: 15;
+}
+
+#app-drawer-button-container {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dock-button {
+    background: none;
+    border: none;
+    width: var(--app-drawer-icon-size);
+    height: var(--app-drawer-icon-size);
+    padding: 0;
+    cursor: pointer;
+    outline: none;
+    transition: background-color 0.1s;
+    touch-action: manipulation;
+    border-radius: 50%;
+}
+
+.dock-button img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0.95; 
+}
+
+.dock-button:active {
+    background-color: rgba(255, 255, 255, 0.15); 
+}
+
+
+
+
+
+/* --- Navigation Bar (Bottom) --- */
+#navigation-bar {
+    height: var(--nav-height);
+    width: 100%;
+    display: flex;
+    justify-content: center; /* center buttons so they sit close together */
+    align-items: center;
+    gap: 8px; /* reduced visual spacing between buttons */
+    background: #000000; /* Solid black as requested */
+    z-index: 10;
+}
+
+/* Keep large tappable hitboxes while allowing icons to appear closer */
+.nav-button {
+    background: none;
+    border: none;
+    padding: 8px; /* preserve generous hit area for touch */
+    min-width: 56px; /* ensure each button keeps a minimum touch size */
+    width: auto;
+    max-width: 96px;
+    height: 100%;
+    cursor: pointer;
+    outline: none;
+    transition: background-color 0.1s;
+    touch-action: manipulation;
+    margin: 0 6px; /* small horizontal margin so they don't touch */
+}
+
+.nav-button img {
+    /* Make nav icons larger but keep aspect ratio; base size on the nav-bar height */
+    height: calc(var(--nav-height) - 8px);
+    width: auto;
+    max-height: 100%;
+    object-fit: contain;
+    /* Removed drop-shadow to eliminate perceived outlines/glows */
+    filter: brightness(1.2);
+    opacity: 0.95;
+    transition: opacity 0.1s;
+}
+
+.nav-button:active, .nav-button.active {
+    background-color: rgba(255, 255, 255, 0.15); 
+}
+
+.nav-button:active img, .nav-button.active img {
+    opacity: 1; 
+}
+
+/* --- Open/Close Zoom Animations --- */
+/* Opening: starts large then eases down to fit the page (zoom-in effect)
+   Use only transform + opacity, enable GPU compositing and keep final state. */
+@keyframes zoomInFit {
+    0%   { transform: translateZ(0) scale(1.45); opacity: 0; }
+    50%  { transform: translateZ(0) scale(1.04); opacity: 0.96; }
+    100% { transform: translateZ(0) scale(1); opacity: 1; }
+}
+
+/* Closing: scale up while fading out, keep transforms on composited layer */
+@keyframes zoomOutExpand {
+    0%   { transform: translateZ(0) scale(0.95); opacity: 1; }
+    60%  { transform: translateZ(0) scale(1.08); opacity: 0.95; }
+    100% { transform: translateZ(0) scale(1.25); opacity: 0; }
+}
+
+/* Utility classes to trigger the animations (GPU-friendly + persistent final state) */
+.anim-open {
+    /* shorter, snappier open to reduce perceived stagger */
+    animation: zoomInFit 220ms cubic-bezier(.2,.9,.2,1) both;
+    transform-origin: center center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity;
+    /* hint to browser to composite this element */
+    -webkit-transform: translateZ(0);
+}
+
+.anim-close {
+    /* shorten close slightly to better overlap open animations */
+    animation: zoomOutExpand 200ms cubic-bezier(.3,.0,.1,1) both;
+    transform-origin: center center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity;
+    -webkit-transform: translateZ(0);
+}
+
+/* Ensure views can be transformed without overflow artifacts and are promoted to their own layer */
+#app-drawer-view, #map-view, #recents-view {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* Browser view styling */
+#browser-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    background: #f7f7f7;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Play Store view: now full-screen overlay like the browser so it covers the entire screen */
+#playstore-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    background: #f3f3f3;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Calendar view: full-screen overlay so Calendar occupies the entire screen */
+#calendar-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    background: linear-gradient(#fbfaf8,#f0eee9);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* --- Settings app styles --- */
+/* Full-screen settings view: everything except the topbar is black, text white */
+.settings-view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 12;
+    background: #000; /* main app content black */
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topbar: gray background, icon+title on the left */
+.settings-topbar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #888888; /* gray topbar */
+    color: #fff;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+}
+.settings-topbar-left {
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.settings-topbar-icon {
+    width:28px;
+    height:28px;
+    object-fit:contain;
+}
+.settings-topbar-title {
+    font-weight:600;
+    font-size:18px;
+}
+
+/* Content area inside the app */
+.settings-content {
+    flex:1;
+    overflow:auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 4px;
+    background: #000; /* enforce black content */
+}
+
+/* Section */
+.settings-section {
+    background: transparent;
+    border-radius: 0;
+    padding: 6px 8px;
+}
+
+/* Section title small white label (slightly indented/up as requested) */
+.section-title {
+    color: #fff;
+    opacity: 0.9;
+    font-size: 13px;
+    margin: -6px 0 8px 8px; /* nudge up and left a bit */
+}
+
+/* Individual option row container */
+.settings-option {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding: 12px 8px;
+    background: transparent;
+    min-height:48px;
+}
+
+/* Icon at left of option */
+.settings-opt-icon {
+    width:36px;
+    height:36px;
+    object-fit:contain;
+    margin-left:6px;
+}
+
+/* Meta (label) */
+.settings-opt-meta { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.settings-opt-label {
+    color:#fff;
+    font-size:16px;
+    font-weight:500;
+}
+
+/* Switch button on the right */
+.settings-switch {
+    background: none;
+    border: none;
+    padding: 6px;
+    margin-right:10px;
+    width:56px;
+    height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+}
+.settings-switch-img { width:48px; height:28px; object-fit:contain; }
+
+/* Divider line under options */
+.divider {
+    height:1px;
+    background: rgba(255,255,255,0.06);
+    margin: 0 6px;
+}
+
+/* Right accessory chevron for non-toggle rows */
+.settings-accessory {
+    color:#fff;
+    opacity:0.9;
+    margin-right:12px;
+    font-size:18px;
+}
+
+/* Ensure the topbar remains gray while the rest is black */
+.settings-view .settings-topbar { background: #888; color:#fff; }
+
+/* Make text explicitly white for everything in settings */
+.settings-view, .settings-view * { color: #fff; }
+
+/* Make dividers and subtle backgrounds consistent on small screens */
+@media (max-width:420px) {
+    .settings-opt-icon { width:32px; height:32px; }
+    .settings-topbar-title { font-size:16px; }
+}
+
+/* Android 4.4 Holo first-run setup */
+.setup-screen { position:fixed; inset:0; z-index:1000000; display:none; flex-direction:column; overflow:hidden; background:#000; color:#eee; font-family:Roboto,Arial,sans-serif; padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+.setup-screen.open { display:flex; animation:setup-overlay-in .42s ease-out both; }
+.setup-page { display:none; flex:1; min-height:0; flex-direction:column; width:100%; max-width:900px; margin:0 auto; }
+.setup-page.active { display:flex; animation:holo-screen-in .34s cubic-bezier(.2,.7,.25,1) both; }
+@keyframes setup-overlay-in { from{opacity:0} to{opacity:1} }
+@keyframes holo-screen-in { from{opacity:0;transform:translateY(9px)} to{opacity:1;transform:translateY(0)} }
+@keyframes holo-title-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes holo-row-in { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+@keyframes holo-arrow-pulse { 0%,100%{opacity:.78} 50%{opacity:1} }
+[data-setup-step="welcome"].active .setup-header h1 { animation:holo-title-in .45s .04s ease-out both; }
+[data-setup-step="welcome"].active .language-choice { animation:holo-row-in .38s ease-out both; }
+[data-setup-step="welcome"].active .language-choice:nth-child(1) { animation-delay:.08s; }
+[data-setup-step="welcome"].active .language-choice:nth-child(2) { animation-delay:.15s; }
+[data-setup-step="welcome"].active .language-choice:nth-child(3) { animation-delay:.22s; }
+[data-setup-step="welcome"].active .setup-arrow.next { animation:holo-screen-in .4s .24s ease-out both, holo-arrow-pulse 2s 1s ease-in-out infinite; }
+[data-setup-step="welcome"].active .setup-footer { animation:holo-title-in .4s .26s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .setup-screen.open,.setup-page.active,[data-setup-step="welcome"].active .setup-header h1,[data-setup-step="welcome"].active .language-choice,[data-setup-step="welcome"].active .setup-arrow.next,[data-setup-step="welcome"].active .setup-footer { animation:none !important; }
+}
+.setup-header { flex:none; min-height:66px; display:flex; align-items:center; position:relative; border-bottom:1px solid #3c3c3c; }
+.setup-header h1 { color:#33b5e5; font-size:clamp(27px,5vw,42px); font-weight:300; line-height:1.1; margin:0; }
+.setup-main { flex:1; min-height:0; position:relative; }
+.setup-footer { min-height:68px; flex:none; display:flex; align-items:center; justify-content:space-between; position:relative; }
+.setup-footer.centered { justify-content:center; }
+.setup-arrow { width:54px; height:58px; border:0; background:transparent; position:relative; padding:0; }
+.setup-arrow:after { content:""; position:absolute; top:50%; left:50%; transform:translate(-35%,-50%); border-top:19px solid transparent; border-bottom:19px solid transparent; border-left:31px solid #3b3b3b; }
+.setup-arrow.back:after { transform:translate(-65%,-50%) rotate(180deg); }
+.setup-arrow:active:after { border-left-color:#33b5e5; }
+.setup-language-list { width:min(100%,310px); margin-top:12px; display:flex; flex-direction:column; }
+.language-choice { height:48px; text-align:left; padding:0 10px; border:0; border-bottom:2px solid transparent; background:none; color:#777; font:400 15px Roboto,Arial,sans-serif; }
+.language-choice.selected { color:#f0f0f0; border-color:#33b5e5; }
+.welcome-main { display:flex; align-items:flex-start; justify-content:space-between; padding-top:15px; }
+.welcome-main .setup-arrow { margin:35px 8px 0 20px; }
+.setup-link { border:0; background:none; color:#ddd; font:400 14px Roboto,Arial,sans-serif; }
+.setup-progress { position:absolute; bottom:-2px; left:0; right:0; display:flex; gap:3px; height:4px; overflow:hidden; }
+.setup-progress i { height:3px; background:#33b5e5; flex:1; transform-origin:left; animation:holo-progress 1.05s ease-in-out infinite alternate; }
+.setup-progress i:nth-child(2){animation-delay:.08s}.setup-progress i:nth-child(3){animation-delay:.16s}.setup-progress i:nth-child(4){animation-delay:.24s}.setup-progress i:nth-child(5){animation-delay:.32s}.setup-progress i:nth-child(6){animation-delay:.4s}
+@keyframes holo-progress { from{opacity:.28;transform:scaleX(.3)} to{opacity:1;transform:scaleX(1)} }
+.loading-main { padding:20px 8px; font-size:18px; color:#eee; }
+.wifi-main { display:flex; flex-direction:column; justify-content:space-between; }
+.wifi-empty { position:absolute; left:0; right:0; top:38%; text-align:center; color:#aaa; font-size:12px; }
+.other-network { display:flex; align-items:center; gap:16px; margin-top:auto; height:60px; border:0; border-top:1px solid #333; background:none; color:#eee; text-align:left; font:400 15px Roboto,Arial,sans-serif; }
+.other-network span { font-size:31px; font-weight:200; color:#ddd; }
+.setup-skip,.google-choice-buttons button { border:1px solid #252e30; background:#171e20; color:#ddd; min-width:120px; min-height:38px; padding:0 20px; font:400 14px Roboto,Arial,sans-serif; }
+.setup-skip:active,.google-choice-buttons button:active { background:#263438; color:#fff; }
+.setup-more { margin-left:auto; border:0; background:none; color:#888; font-size:26px; }
+.google-main { padding:26px 0; }
+.google-copy { font-size:18px; line-height:1.45; }
+.google-copy p { margin:0 0 16px; }
+.setup-google-art { position:absolute; left:4px; bottom:14px; width:clamp(86px,20vw,148px); height:auto; object-fit:contain; }
+.google-choice-buttons { position:absolute; right:0; bottom:16px; width:min(42%,180px); display:flex; flex-direction:column; gap:12px; }
+.name-main,.services-main { padding:26px 4px; font-size:18px; line-height:1.45; }
+.name-main p,.services-main p { margin:0 0 20px; }
+.setup-input { display:block; width:100%; height:43px; margin:2px 0 8px; padding:0 8px; border:0; border-bottom:1px solid #3f3f3f; border-radius:0; outline:none; background:transparent; color:#eee; font:400 16px Roboto,Arial,sans-serif; }
+.setup-input:focus { border-bottom:2px solid #33b5e5; }
+.setup-input::placeholder { color:#777; }
+.services-main a { color:#ddd; text-decoration:underline; }
+@media (max-width:520px) { .setup-screen{padding-left:18px;padding-right:18px}.setup-header{min-height:60px}.setup-footer{min-height:58px}.google-copy{font-size:16px}.name-main,.services-main{font-size:16px;padding-top:20px}.setup-google-art{width:96px} }
+
+/* First-launch home and app-drawer tutorials */
+.tutorial-layer { position:fixed; inset:0; z-index:1000002; display:none; overflow:hidden; color:#fff; font-family:Roboto,Arial,sans-serif; }
+.tutorial-layer[aria-hidden="false"] { display:block; animation:tutorial-fade-in .28s ease-out both; }
+.tutorial-shade { position:absolute; inset:0; background:rgba(0,0,0,.78); }
+.tutorial-orb { position:absolute; left:50%; top:47%; width:min(88vw,100vh); aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:#55a9df; display:flex; align-items:center; justify-content:center; animation:tutorial-orb-in .55s cubic-bezier(.16,.75,.3,1) both; }
+.tutorial-welcome-copy { text-align:center; color:#f2f6f8; transform:translateY(-2px); }
+.tutorial-welcome-copy h2 { margin:0 0 6px; font-size:clamp(21px,4vw,30px); font-weight:400; }
+.tutorial-welcome-copy p { margin:0; color:#144c68; font-size:14px; }
+.tutorial-hint { position:absolute; right:18px; bottom:100px; color:#d9ecf8; font-size:13px; line-height:1.3; text-align:right; }
+.tutorial-hint span { color:#33b5e5; font-size:30px; vertical-align:-4px; padding-left:5px; }
+.tutorial-ok { position:absolute; right:20px; bottom:34px; min-width:78px; height:40px; border:0; background:#33b5e5; color:#fff; font:500 14px Roboto,Arial,sans-serif; box-shadow:0 2px 5px #0005; }
+.tutorial-ok:active { background:#168bbd; }
+.tutorial-banner { position:absolute; left:5%; right:5%; top:50%; transform:translateY(-50%); padding:18px 16px 19px; background:rgba(81,170,223,.96); box-shadow:0 4px 18px #0005; animation:tutorial-banner-in .38s ease-out both; }
+.tutorial-banner h2 { margin:0 0 7px; color:#12618b; font-size:clamp(18px,3.2vw,25px); font-weight:500; }
+.tutorial-banner p { margin:0; color:#f6f8fa; font-size:clamp(14px,2.6vw,17px); line-height:1.35; }
+@keyframes tutorial-fade-in { from{opacity:0}to{opacity:1} }
+@keyframes tutorial-orb-in { from{opacity:0;transform:translate(-50%,-50%) scale(.84)}to{opacity:1;transform:translate(-50%,-50%) scale(1)} }
+@keyframes tutorial-banner-in { from{opacity:0;transform:translateY(calc(-50% + 12px))}to{opacity:1;transform:translateY(-50%)} }
+@media (max-width:520px) { .tutorial-orb{width:min(94vw,78vh);top:44%}.tutorial-hint{bottom:94px;right:15px}.tutorial-ok{right:16px;bottom:24px} }
+@media (prefers-reduced-motion:reduce) { .tutorial-layer[aria-hidden="false"],.tutorial-orb,.tutorial-banner{animation:none!important} }
+
+/* Android-style system alert dialog */
+.system-alert-shade { position:fixed; inset:0; z-index:1010000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+.system-alert-shade[aria-hidden="false"] { display:flex; }
+.system-alert-card { width:min(100%,500px); background:#262626; color:#f2f2f2; border:1px solid #414141; border-radius:2px; box-shadow:0 12px 32px rgba(0,0,0,.7); }
+.system-alert-message { padding:20px 20px 18px; border-bottom:1px solid #454545; color:#f4f4f4; font-size:18px; line-height:1.35; overflow-wrap:anywhere; }
+.system-alert-card button { width:100%; height:48px; border:0; background:#292929; color:#f2f2f2; font:500 14px Roboto,Arial,sans-serif; }
+.system-alert-card button:active { background:#333; color:#58c9e8; }
+
+/* Android-style dark system dialogs and menus. */
+dialog { background:#272727; color:#f2f2f2; border:1px solid #424242; border-radius:2px; box-shadow:0 12px 32px rgba(0,0,0,.65); }
+dialog::backdrop { background:rgba(0,0,0,.72); }
+dialog button { border:0; background:transparent; color:#58c7e5; font:500 14px Roboto,Arial,sans-serif; text-transform:uppercase; }
+#about-modal { backdrop-filter:blur(1px); }
+#about-card { background:#262626 !important; border:1px solid #414141; border-radius:2px !important; box-shadow:0 12px 32px rgba(0,0,0,.7) !important; }
+#about-card > div:first-child { background:#292929 !important; border-bottom:2px solid #49c4e4; color:#58c9e8; }
+#about-card > div:first-child > div:first-child { color:#58c9e8; }
+#about-card > div:first-child button { color:#58c9e8 !important; }
+#about-card #version-row { background:rgba(255,255,255,.035) !important; border-radius:2px !important; }
+#about-card #version-tap { background:#303030 !important; border-radius:2px !important; }
+
+/* App content uses the shared iframe without browser chrome. */
+#browser-view.app-mode .browser-toolbar { display: none; }
+
+/* Toolbar */
+.browser-toolbar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: rgba(255,255,255,0.98);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+
+.browser-btn {
+    background: none;
+    border: none;
+    padding: 6px 8px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+.browser-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* URL input */
+#browser-url {
+    flex: 1;
+    height: 28px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.12);
+    outline: none;
+    font-size: 14px;
+    background: #fff;
+    color: #111;
+}
+
+/* iframe area */
+#browser-iframe {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: white;
+}
+
+/* Keep animations / view classes consistent */
+#browser-view, #playstore-view {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* --- Top Panels (swipe-down from status bar) --- */
+/* Container sits directly under the status bar area */
+#top-panels {
+    position: absolute;
+    top: var(--status-height);
+    left: 0;
+    right: 0;
+    height: 0; /* panels are absolutely positioned and slide down */
+    pointer-events: none;
+    z-index: 20;
+}
+
+/* shared panel base */
+.top-panel {
+    position: absolute;
+    top: 0;
+    width: 50%;
+    /* Height grows to fill from under the status bar down toward the nav bar,
+       leaving a 3cm gap above the navigation bar for spacing on all viewports. */
+    height: calc(100vh - var(--status-height) - var(--nav-height) - 3cm);
+    background: #000000; /* solid black, no smooth corners requested */
+    border-radius: 0; /* intentionally sharp corners */
+    box-shadow: none;
+    color: #fff;
+    transform: translateY(-100%);
+    transition: transform 260ms cubic-bezier(.2,.9,.2,1), opacity 200ms linear;
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+}
+
+/* left sits on left, right sits on right */
+/* Make the right panel larger than the left; keep them mutually exclusive */
+#panel-left {
+    left: 0;
+    width: 42%;
+    border-right: 1px solid rgba(255,255,255,0.03);
+}
+#panel-right {
+    right: 0;
+    width: 58%; /* larger right-side panel as requested */
+    border-left: 1px solid rgba(255,255,255,0.03);
+}
+
+/* show state */
+.top-panel.open {
+    transform: translateY(0%);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* inner spacing */
+.top-panel .panel-inner {
+    width: 100%;
+    padding: 14px;
+    /* allow panel content to scroll if it overflows the panel height */
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Left panel big time and date */
+.panel-time-large {
+    font-size: 48px; /* larger time to better fill the taller panel */
+    font-weight: 500;
+    line-height: 1;
+}
+.panel-date {
+    margin-top: 8px;
+    font-size: 16px;
+    opacity: 0.9;
+}
+
+/* Right panel: grid of square quick setting "cubes" */
+.qs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    /* Let the grid take available vertical space and make each row flexible so cells can become perfect squares.
+       Each row takes an equal fraction of the free space; combined with item aspect-ratio the cells will settle to squares. */
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    margin-bottom: 8px;
+    /* Allow grid to expand to fill its container (panel-inner/quick-settings is flex column) */
+    flex: 1 1 auto;
+    min-height: 0; /* ensure proper flex-child behavior on overflow */
+
+    /* When content grows beyond the panel, make the grid scrollable vertically.
+       We intentionally keep horizontal overflow disabled; vertical scrolling is allowed. */
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    max-height: 100%;
+}
+
+/* Individual square cube */
+.qs-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.03); /* subtle gray */
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    /* sharp corners to match TopPanel style */
+    border-radius: 0;
+    transition: background 120ms ease, transform 120ms ease;
+    touch-action: manipulation;
+
+    /* Force each quick-setting to be a square: let the grid cell size be flexible (grid-auto-rows:1fr)
+       and enforce a 1:1 aspect ratio on the item itself. Also make the item fill the grid area. */
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    display: inline-flex;
+}
+
+/* Make them feel like small cubes: lift on press */
+.qs-item:active, .qs-item:focus {
+    background: rgba(255,255,255,0.06);
+    transform: translateY(1px) scale(0.997);
+}
+
+/* Icon above label */
+.qs-item-icon {
+    width: 40px;      /* increased icon size */
+    height: 40px;     /* increased icon size */
+    object-fit: contain;
+    margin-bottom: 6px;
+    filter: brightness(1) saturate(0.95);
+    pointer-events: none;
+}
+
+/* Text label under the icon */
+.qs-item-label {
+    font-size: 12px;
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    max-width: 100%;
+    text-transform: uppercase; /* setting titles to full caps */
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+/* Make the first tile a banner-style user card that spans the top of the square */
+.qs-item.qs-item-user {
+    padding: 0;
+    align-items: flex-start;
+    justify-content: flex-start;
+    position: relative; /* allow label overlay */
+}
+.qs-item.qs-item-user .qs-item-icon {
+    /* banner across the square: full width, cropped to a band */
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    margin-bottom: 6px;
+    border-radius: 0;
+}
+/* ensure the label sits neatly below the banner */
+.qs-item.qs-item-user .qs-item-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px;
+    font-size: 12px;
+    width: 100%;
+    text-align: left;
+    background: linear-gradient(rgba(0,0,0,0.0), rgba(0,0,0,0.45));
+    box-sizing: border-box;
+    color: #fff;
+}
+
+/* Right panel quick settings layout */
+.quick-settings { display: flex; flex-direction: column; gap: 12px; }
+/* Visual parity: ensure buttons still appear slightly gray but not much */
+.qs-btn, .qs-item {
+    background: rgba(200,200,200,0.04);
+}
+
+/* Ensure no border radius on items to match panel */
+.qs-item { border-radius: 0; }
+
+/* Brightness row */
+.brightness-label { font-size: 13px; opacity: 0.9; margin-right: 8px; }
+.brightness-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    outline: none;
+}
+
+/* Make sure the panels don't have rounded corners and feel crisp */
+.top-panel, .qs-btn, .brightness-slider { border-radius: 0; }
+
+/* Small-screen adjustments so panels don't consume too much height */
+@media (max-width:420px) {
+    /* Make panels full-width on narrow viewports and reduce the reserved gap to the nav bar */
+    .top-panel {
+        /* use a responsive height that leaves a smaller physical gap above nav on phones */
+        height: calc(100vh - var(--status-height) - var(--nav-height) - 2cm);
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Slightly reduce the large time size for better fit */
+    .panel-time-large { font-size: 40px; }
+
+    /* Keep the QS grid rows compact so tiles remain near-square on small screens */
+    .qs-grid { grid-auto-rows: 1fr; gap: 8px; min-height: 0; }
+
+    /* Tweak the QS item icon size for mobile so icons don't feel oversized */
+    .qs-item-icon { width: 36px; height: 36px; }
+
+    /* Ensure panel-inner padding is reduced on very small screens to maximize content */
+    .top-panel .panel-inner { padding: 10px; }
+
+    /* Make sure the user banner stays legible and fills its square on mobile */
+    .qs-item.qs-item-user .qs-item-icon { object-position: center; }
+
+    /* Prevent overly large google widget spacing on narrow phones */
+    #google-widget { top: calc(var(--status-height) + 1.2cm); height: 40px; }
+}
+
+/* Boot screen overlay */
+#boot-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none; /* shown by script on load */
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+}
+#boot-screen #boot-gif {
+    /* enlarged for stronger visual presence */
+    max-width: 70vw;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+}
+@media (max-width: 420px) {
+    #boot-screen #boot-gif {
+        max-width: 80vw;
+        max-height: 60vh;
+    }
+}
+
+/* Fatal error overlay: full-screen black with centered IMG_0690.png */
+#fatal-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000 !important;
+    -webkit-user-select: none;
+    user-select: none;
+    pointer-events: none;
+}
+#fatal-overlay[aria-hidden="false"] { display: flex; pointer-events: auto; }
+#fatal-overlay #fatal-img {
+    max-width: 40vw;
+    max-height: 40vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+}
+
+/* KitKat (Literal) mode styles triggered by adding .kitkat-mode to the root.
+   - home background changes to KitKat photo (/2641847.jpg)
+   - app drawer opener icon will be swapped via JS, but ensure any fallback sizing here
+   - google widget replaced via JS; ensure its container shows full image
+   - every div gets the chocolate-frame wrapper as background
+   - force text to white for readability
+*/
+.kitkat-mode body,
+.kitkat-mode #android-screen {
+    background-image: url('/2641847.jpg') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    color: #ffffff !important;
+}
+
+/* Apply wrapper image to all divs (use background image rather than overriding element structure) */
+.kitkat-mode div {
+    background-image: url('/android_frame.png') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Google widget container in kitkat mode should fully show the provided widget */
+.kitkat-mode #google-widget {
+    background: none !important;
+    padding: 0 !important;
+    height: auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* Ensure text across the UI is white and icons remain visible */
+.kitkat-mode, .kitkat-mode * {
+    color: #fff !important;
+    fill: #fff !important;
+    stroke: #fff !important;
+}
+
+/* Make images inside app icons keep their visibility but avoid being tinted */
+.kitkat-mode img {
+    -webkit-filter: none !important;
+    filter: none !important;
+}
+
+/* Keep panels usable: restore pointer-events for panels and ensure contrast for texts inside */
+.kitkat-mode .top-panel,
+.kitkat-mode .settings-view,
+.kitkat-mode #app-drawer-view,
+.kitkat-mode #map-view,
+.kitkat-mode #browser-view,
+.kitkat-mode #playstore-view,
+.kitkat-mode #recents-view {
+    background-blend-mode: normal;
+}
+
+/* Slightly boost nav and status contrast to remain visible */
+.kitkat-mode #status-bar,
+.kitkat-mode #navigation-bar {
+    background: rgba(0,0,0,0.6) !important;
+}
+
+/* Ensure the app drawer opener image sizing is preserved */
+.kitkat-mode #app-drawer-opener img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Calendar app styles: old paper look with white card, subtle shadow and slightly yellowed background */
+#calendar-view .calendar-topbar { background: #fff; color:#111; }
+#calendar-body .calendar-sheet {
+    width: 100%;
+    max-width: 720px;
+    background: linear-gradient(180deg, #fffdf9 0%, #fcfaf6 40%, #fbf7ee 100%);
+    border: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.6);
+    border-radius: 8px;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+/* Month header */
+.calendar-sheet .month-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:8px 6px;
+    margin-bottom:8px;
+    background:transparent;
+}
+.calendar-sheet .month-title {
+    font-weight:700;
+    font-size:18px;
+    color:#111;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+}
+
+/* Weekday row */
+.calendar-sheet .weekdays {
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:6px;
+    margin-bottom:6px;
+    font-size:12px;
+    color:#6b5f4b;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+}
+
+/* Day grid */
+.calendar-sheet .days {
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:8px;
+}
+.calendar-sheet .day {
+    background: rgba(255,255,255,0.9);
+    border: 1px solid rgba(0,0,0,0.04);
+    height:68px;
+    border-radius:6px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:flex-start;
+    padding:6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    font-size:13px;
+    color:#111;
+}
+
+/* muted days from other months */
+.calendar-sheet .day.muted { opacity:0.45; }
+
+/* today highlight */
+.calendar-sheet .day.today {
+    box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    border: 1px solid rgba(26,115,232,0.12);
+}
+
+/* small event dot */
+.calendar-sheet .event-dot {
+    width:8px;height:8px;border-radius:50%;background:#1a73e8;margin-top:6px;margin-left:4px;
+}
+
+/* responsive tweaks */
+@media (max-width:420px) {
+    #calendar-body .calendar-sheet { padding:10px; }
+    .calendar-sheet .day { height:56px; font-size:12px; }
+}
+
+
+/* Compact Android browser chrome, inspired by the classic KitKat browser. */
+.browser-toolbar {
+    height: 36px;
+    min-height: 36px;
+    flex: none;
+    gap: 0;
+    padding: 0 6px;
+    background: #303030;
+    border-bottom: 1px solid #202020;
+    color: #f5f5f5;
+    box-shadow: 0 1px 2px rgba(0,0,0,.28);
+}
+.browser-chrome-tab,
+.browser-chrome-action {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    padding: 0;
+    color: #e6e6e6;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.browser-chrome-tab {
+    position: relative;
+    width: 27px;
+    height: 25px;
+    margin-right: 9px;
+    border-radius: 2px;
+}
+.browser-chrome-tab::before {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 17px;
+    border: 2px solid #e7e7e7;
+    border-radius: 1px;
+    box-sizing: border-box;
+}
+.browser-chrome-tab span {
+    position: relative;
+    z-index: 1;
+    color: #f5f5f5;
+    font: 700 10px Roboto,Arial,sans-serif;
+    line-height: 1;
+}
+.browser-lock {
+    display: none;
+}
+#browser-url {
+    min-width: 0;
+    height: 34px;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    color: #f5f5f5;
+    font: 400 14px Roboto,Arial,sans-serif;
+    letter-spacing: .05px;
+    box-shadow: none;
+}
+#browser-url::placeholder { color: #c6c6c6; opacity: 1; }
+.browser-chrome-action {
+    width: 34px;
+    height: 34px;
+    font: 400 22px/1 Arial,sans-serif;
+}
+.browser-kebab { width: 28px; font-size: 24px; }
+.browser-chrome-tab:active,
+.browser-chrome-action:active { background: rgba(255,255,255,.12); }
+.browser-hidden-control { display: none !important; }
+@media (max-width: 360px) {
+    .browser-toolbar { padding-left: 4px; padding-right: 3px; }
+    .browser-chrome-tab { margin-right: 6px; }
+    .browser-chrome-action { width: 30px; }
+    .browser-kebab { width: 24px; }
+}
+
+
+/* Classic Play Store skin from the KitKat era. */
+#playstore-view {
+    background: #e6e6e6;
+    color: #424242;
+    font-family: Roboto, Arial, sans-serif;
+}
+#playstore-view .playstore-header {
+    box-sizing: border-box;
+    height: 40px;
+    min-height: 40px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 7px 0 4px;
+    color: #fff;
+    background: #9caf35;
+    box-shadow: 0 2px 3px rgba(0,0,0,.2);
+    z-index: 2;
+}
+#playstore-view .store-back {
+    border: 0;
+    padding: 0;
+    width: 22px;
+    height: 36px;
+    color: #e5edc4;
+    background: transparent;
+    font: 300 29px/30px Roboto, Arial, sans-serif;
+}
+#playstore-view .store-mark { width: 21px; height: 21px; object-fit: contain; }
+#playstore-view .store-title { flex: 1; font-size: 17px; font-weight: 400; letter-spacing: .1px; }
+#playstore-view .store-actions { height: 100%; display: flex; align-items: center; gap: 19px; color: #f1f4e8; font: 400 23px/1 Arial,sans-serif; }
+#playstore-view .store-search { font-size: 27px; transform: rotate(-20deg); }
+#playstore-view .store-overflow { font-size: 25px; }
+#playstore-view #playstore-list {
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 3px 0 12px;
+    background: #e7e7e7;
+    -webkit-overflow-scrolling: touch;
+}
+#playstore-view #playstore-list > div {
+    box-sizing: border-box;
+    min-height: 82px;
+    margin: 0 !important;
+    padding: 10px 11px !important;
+    gap: 12px !important;
+    align-items: center;
+    border-bottom: 1px solid #d0d0d0;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,.12) !important;
+    color: #555;
+}
+#playstore-view #playstore-list > div > img {
+    width: 56px !important;
+    height: 56px !important;
+    flex: none;
+    border-radius: 4px;
+    object-fit: cover !important;
+    background: #f4f4f4;
+}
+#playstore-view #playstore-list > div > div:nth-child(2) { min-width: 0; color: #555; }
+#playstore-view #playstore-list > div > div:nth-child(2) > div:first-child {
+    overflow: hidden;
+    color: #555;
+    font-size: 15px;
+    font-weight: 400 !important;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#playstore-view #playstore-list > div > div:nth-child(2) > div:last-child {
+    margin-top: 2px;
+    color: #888;
+    font-size: 12px !important;
+    line-height: 1.25;
+}
+#playstore-view #playstore-list > div > div:last-child { flex: none; }
+#playstore-view #playstore-list button {
+    min-width: 69px;
+    padding: 6px 8px !important;
+    border: 1px solid #c9c9c9 !important;
+    border-radius: 1px !important;
+    background: linear-gradient(#fff,#f4f4f4) !important;
+    color: #858585 !important;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08);
+    font: 500 11px Roboto,Arial,sans-serif !important;
+    text-transform: uppercase;
+}
+#playstore-view #playstore-list button:active { background: #e4e9d1 !important; border-color: #9caf35 !important; }
+@media (max-width: 360px) {
+    #playstore-view .store-actions { gap: 15px; }
+    #playstore-view #playstore-list > div { padding-left: 8px !important; padding-right: 8px !important; gap: 9px !important; }
+    #playstore-view #playstore-list > div > img { width: 50px !important; height: 50px !important; }
+}
+
+
+/* Tighten the Play Store chrome to the original 2013 Google Play layout. */
+#playstore-view { background: #e4e4e4; color: #555; }
+#playstore-view .playstore-header {
+    height: 40px; min-height: 40px; flex:none; padding:0 7px 0 3px; gap:5px;
+    background:#a4b83b; color:#fff; box-shadow:0 1px 3px rgba(0,0,0,.28);
+}
+#playstore-view .store-back { width:18px; height:40px; font:300 28px/35px Arial,sans-serif; color:#eaf1d1; }
+#playstore-view .store-mark { width:21px; height:21px; object-fit:contain; }
+#playstore-view .store-title { flex:1; font:400 16px Roboto,Arial,sans-serif; color:#fff; }
+#playstore-view .store-actions { display:flex; align-items:center; gap:19px; height:100%; color:#f6f7ed; }
+#playstore-view .store-search { position:relative; display:block; width:19px; height:19px; }
+#playstore-view .store-search::before { content:""; position:absolute; width:11px; height:11px; border:2px solid #f6f7ed; border-radius:50%; left:0; top:0; }
+#playstore-view .store-search::after { content:""; position:absolute; width:8px; height:2px; background:#f6f7ed; left:11px; top:13px; transform:rotate(48deg); transform-origin:left center; }
+#playstore-view .store-overflow { font:400 23px/1 Arial,sans-serif; }
+#playstore-view .store-tabs {
+    flex:none; height:39px; display:flex; align-items:stretch; padding-left:0;
+    background:#f4f4f4; border-bottom:1px solid #d7d7d7; color:#505050;
+    font:500 11px Roboto,Arial,sans-serif;
+}
+#playstore-view .store-tabs span { position:relative; width:95px; display:flex; align-items:center; justify-content:center; }
+#playstore-view .store-tabs .selected::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; background:#a4b83b; }
+#playstore-view .store-section {
+    height:43px; flex:none; display:flex; align-items:center; justify-content:space-between;
+    padding:0 12px 0 10px; background:#f1f1f1; color:#666;
+    font:italic 14px Roboto,Arial,sans-serif;
+}
+#playstore-view .store-section span:last-child { font-style:normal; font-size:14px; }
+#playstore-view #playstore-list {
+    flex:1; min-height:0; overflow:auto; padding:0 3px 8px; background:#e4e4e4;
+    -webkit-overflow-scrolling:touch;
+}
+#playstore-view #playstore-list > div {
+    min-height:70px; margin:0 0 3px !important; padding:6px 8px !important; gap:9px !important;
+    border:1px solid #d5d5d5; border-radius:2px !important; background:#fff !important;
+    box-shadow:0 1px 2px rgba(0,0,0,.17) !important; color:#555;
+}
+#playstore-view #playstore-list > div > img {
+    width:51px !important; height:51px !important; flex:none; border-radius:6px;
+    object-fit:cover !important; background:#f3f3f3;
+}
+#playstore-view #playstore-list > div > div:nth-child(2) { min-width:0; align-self:center; color:#555; }
+#playstore-view #playstore-list > div > div:nth-child(2) > div:first-child {
+    overflow:hidden; color:#565656; font:400 14px/18px Roboto,Arial,sans-serif !important;
+    text-overflow:ellipsis; white-space:nowrap;
+}
+#playstore-view #playstore-list > div > div:nth-child(2) > div:last-child {
+    position:relative; overflow:hidden; max-width:100%; margin-top:0;
+    color:#8c8c8c; font:400 11px/14px Roboto,Arial,sans-serif !important;
+    text-overflow:ellipsis; white-space:nowrap;
+}
+#playstore-view #playstore-list > div > div:nth-child(2) > div:last-child::after {
+    content:"★★★★★"; display:block; color:#858585; font:12px/13px Arial,sans-serif; letter-spacing:0;
+}
+#playstore-view #playstore-list > div > div:last-child { flex:none; align-self:center; }
+#playstore-view #playstore-list button {
+    min-width:72px; padding:5px 6px !important; border:1px solid #ccc !important;
+    border-radius:1px !important; background:linear-gradient(#fff,#f5f5f5) !important;
+    color:#777 !important; box-shadow:0 1px 1px rgba(0,0,0,.08);
+    font:500 11px Roboto,Arial,sans-serif !important; text-transform:uppercase;
+}
+#playstore-view #playstore-list button:active { border-color:#a4b83b !important; background:#f1f4e7 !important; }
+@media(max-width:360px) {
+    #playstore-view .store-tabs span { width:88px; }
+    #playstore-view .store-actions { gap:15px; }
+    #playstore-view #playstore-list > div { gap:7px !important; padding-left:6px !important; padding-right:6px !important; }
+    #playstore-view #playstore-list > div > img { width:46px !important; height:46px !important; }
+    #playstore-view #playstore-list button { min-width:61px; }
+}
+
+/* Installed apps use the original subdued store status label. */
+#playstore-view #playstore-list button.installed {
+    min-width:70px; padding:6px 0 !important; border:0 !important; background:transparent !important;
+    box-shadow:none; color:#a4b83b !important; font-size:0 !important; text-align:right;
+}
+#playstore-view #playstore-list button.installed::after { content:"INSTALLED"; font:500 9px Roboto,Arial,sans-serif; }

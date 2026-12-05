@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android 4.4 Recreation</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://esm.sh/v135/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Using Roboto, the standard Android font, via Google Fonts -->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:400,500,700&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "leaflet": "https://esm.sh/leaflet@1.9.4",
+                "leaflet/dist/leaflet.css": "https://esm.sh/v135/leaflet@1.9.4/dist/leaflet.css"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="boot-screen" aria-hidden="false">
+        <img src="/ANDROIDBOOT.gif" alt="Boot animation" id="boot-gif" />
+    </div>
+
+    <!-- Fatal error overlay (initially hidden) -->
+    <div id="fatal-overlay" aria-hidden="true" style="display:none;">
+        <img id="fatal-img" src="/IMG_0690.png" alt="Fatal" />
+    </div>
+
+    <div id="android-screen">
+        <!-- Top Status Bar -->
+        <div id="status-bar">
+            <div id="status-icons">
+                <!-- Status icons: signal image, battery image -->
+                <span class="status-icon status-signal"><img src="/stat_sys_r_signal_0_cdma.png" alt="Signal"></span>
+                <span class="status-icon status-battery"><img src="/stat_sys_battery_57.png" alt="Battery"></span>
+            </div>
+            <div id="time"></div>
+        </div>
+
+        <!-- Top Panels: left = date/time info, right = quick settings -->
+        <div id="top-panels">
+            <div id="panel-left" class="top-panel hidden-panel" data-side="left" aria-hidden="true">
+                <div class="panel-inner">
+                    <div class="panel-time">
+                        <div class="panel-time-large" id="panel-large-time">00:00</div>
+                        <div class="panel-date" id="panel-date">January 1, 1970</div>
+                    </div>
+                </div>
+            </div>
+            <div id="panel-right" class="top-panel hidden-panel" data-side="right" aria-hidden="true">
+                <div class="panel-inner">
+                    <div class="quick-settings">
+                        <!-- Grid of square "cube" quick-setting items: icon on top, label below -->
+                        <div class="qs-grid">
+                            <!-- User profile tile always in the first slot -->
+                            <button class="qs-item qs-item-user" data-action="user">
+                                <img src="/Snímek obrazovky 2025-12-13 114320.png" alt="User profile" class="qs-item-icon">
+                                <div class="qs-item-label">User</div>
+                            </button>
+                            <button class="qs-item" data-action="wifi">
+                                <img src="/help_action_bar.png" alt="Wi-Fi" class="qs-item-icon">
+                                <div class="qs-item-label">Wi‑Fi</div>
+                            </button>
+                            <button class="qs-item" data-action="bluetooth">
+                                <img src="/bluetooth.png" alt="Bluetooth" class="qs-item-icon">
+                                <div class="qs-item-label">Bluetooth</div>
+                            </button>
+                            <button class="qs-item" data-action="airplane">
+                                <img src="/android_airplanemodeicon.png" alt="Airplane" class="qs-item-icon">
+                                <div class="qs-item-label">Airplane</div>
+                            </button>
+                            <button class="qs-item" data-action="autorotate">
+                                <img src="/rotation_androidicon.png" alt="Auto‑rotate" class="qs-item-icon">
+                                <div class="qs-item-label">Auto‑rotate</div>
+                            </button>
+                            <button class="qs-item" data-action="location">
+                                <img src="/google_maps.png" alt="Location" class="qs-item-icon">
+                                <div class="qs-item-label">Location</div>
+                            </button>
+                            <button class="qs-item" data-action="dnd">
+                                <img src="/7094701-middle-removebg-preview.png" alt="DND" class="qs-item-icon">
+                                <div class="qs-item-label">Do Not Disturb</div>
+                            </button>
+                            <button class="qs-item" data-action="power">
+                                <img src="/android_airplanemodeicon.png" alt="Power" class="qs-item-icon">
+                                <div class="qs-item-label">Power</div>
+                            </button>
+                        </div>
+                        <div class="qs-row">
+                            <label class="brightness-label">Brightness</label>
+                            <input type="range" min="0" max="100" value="60" class="brightness-slider" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Google widget placed below the status bar -->
+        <div id="google-widget" aria-label="Google widget">
+            <div class="google-left">Google</div>
+            <img class="google-right" src="/7094701-middle-removebg-preview.png" alt="Google icon">
+        </div>
+
+        <!-- Home Screen Content Area -->
+        <div id="home-content">
+            <!-- App Grid (The actual App Drawer view, hidden by default) -->
+            <div id="app-drawer-view" class="app-grid hidden-view">
+                <!-- Grid of icons generated by JS -->
+            </div>
+            
+            <!-- Map View -->
+            <div id="map-view" class="hidden-view">
+                <div class="map-search-bar" style="position:absolute;top:12px;left:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;">
+                    <input id="map-search-input" type="search" placeholder="Search place or address" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.12);font-size:14px;">
+                    <button id="map-search-btn" style="padding:8px 10px;border-radius:8px;border:none;background:#1a73e8;color:#fff;font-weight:600;">Search</button>
+                </div>
+                <div id="leaflet-map"></div>
+            </div>
+
+            <!-- Calendar View -->
+            <div id="calendar-view" class="hidden-view">
+                <div class="calendar-topbar" style="height:56px;display:flex;align-items:center;gap:12px;padding:10px;background:#fff;color:#111;box-shadow:0 1px 0 rgba(0,0,0,0.06);">
+                    <img src="/019c18ba-cdf0-73c9-8b11-71e797259bf3.jpg" alt="Calendar" style="height:36px;border-radius:6px;object-fit:cover;">
+                    <div style="font-weight:600;">Calendar</div>
+                    <div style="flex:1"></div>
+                    <button id="calendar-close" class="browser-btn" style="background:none;border:none;">Close</button>
+                </div>
+                <div id="calendar-body" style="padding:12px;overflow:auto;height:calc(100% - 56px);background:linear-gradient(#fbfaf8,#f0eee9);display:flex;align-items:flex-start;justify-content:center;">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Recents View -->
+            <div id="recents-view" class="hidden-view">
+                <div id="recents-list">
+                    <h1>Recent Apps (Placeholder)</h1>
+                    <p>Browser (Closed)</p>
+                    <p>Maps (Active)</p>
+                    <p>Settings (Closed)</p>
+                </div>
+            </div>
+
+            <!-- Browser View (in-app browser using iframe) -->
+            <div id="browser-view" class="hidden-view">
+                <div class="browser-toolbar">
+                    <button id="browser-tabs" class="browser-chrome-tab" aria-label="5 open tabs"><span>5</span></button>
+                    <span class="browser-lock" aria-hidden="true">⌕</span>
+                    <input id="browser-url" type="text" inputmode="url" placeholder="Search or type URL" aria-label="Address bar" />
+                    <button id="browser-pages" class="browser-chrome-action" aria-label="Tabs">▤</button>
+                    <button id="browser-menu" class="browser-chrome-action browser-kebab" aria-label="More options">⋮</button>
+                    <button id="browser-back" class="browser-btn browser-hidden-control" title="Back">◀</button>
+                    <button id="browser-forward" class="browser-btn browser-hidden-control" title="Forward">▶</button>
+                    <button id="browser-go" class="browser-btn browser-hidden-control">Go</button>
+                    <button id="browser-close" class="browser-btn browser-hidden-control">✕</button>
+                </div>
+                <iframe id="browser-iframe" src="about:blank" frameborder="0" sandbox="allow-same-origin allow-scripts allow-forms allow-popups" allow="fullscreen" allowfullscreen></iframe>
+            </div>
+
+            <!-- Settings View -->
+            <div id="settings-view" class="hidden-view settings-view" aria-hidden="true">
+                <div class="settings-topbar">
+                    <div class="settings-topbar-left">
+                        <img src="/image-removebg-preview (7).png" alt="Settings logo" class="settings-topbar-icon">
+                        <div class="settings-topbar-title">Settings</div>
+                    </div>
+                </div>
+                <div class="settings-content">
+                    <div class="settings-section">
+                        <div class="settings-option">
+                            <img src="/help_action_bar.png" class="settings-opt-icon" alt="WiFi icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">WiFi</div>
+                            </div>
+                            <button class="settings-switch" data-key="wifi">
+                                <img src="/switch_off.png" alt="toggle" class="settings-switch-img">
+                            </button>
+                        </div>
+                        <div class="divider"></div>
+
+                        <div class="settings-option">
+                            <img src="/bluetooth.png" class="settings-opt-icon" alt="Bluetooth icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">Bluetooth</div>
+                            </div>
+                            <button class="settings-switch" data-key="bluetooth">
+                                <img src="/switch_off.png" alt="toggle" class="settings-switch-img">
+                            </button>
+                        </div>
+                        <div class="divider"></div>
+                    </div>
+
+                    <div class="settings-section" style="margin-top:18px;">
+                        <div class="section-title">Device</div>
+                        <div class="settings-option">
+                            <img src="/android_Sound.png" class="settings-opt-icon" alt="Sound icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">Sound</div>
+                            </div>
+                            <div class="settings-accessory">›</div>
+                        </div>
+                        <div class="divider"></div>
+
+                        <div class="settings-option">
+                            <img src="/android_display.png" class="settings-opt-icon" alt="Display icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">Display</div>
+                            </div>
+                            <div class="settings-accessory">›</div>
+                        </div>
+                        <div class="divider"></div>
+
+                        <div class="settings-option">
+                            <img src="/stat_sys_battery_57.png" class="settings-opt-icon" alt="Storage icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">Storage</div>
+                            </div>
+                            <div class="settings-accessory">›</div>
+                        </div>
+                        <div class="divider"></div>
+
+                        <div class="settings-option">
+                            <img src="/help_action_bar.png" class="settings-opt-icon" alt="About icon">
+                            <div class="settings-opt-meta">
+                                <div class="settings-opt-label">About system</div>
+                            </div>
+                            <div class="settings-accessory">›</div>
+                        </div>
+                        <div class="divider"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Play Store View -->
+            <div id="playstore-view" class="hidden-view">
+                <div class="playstore-header">
+                    <button id="playstore-close" class="store-back" aria-label="Back">‹</button>
+                    <img src="/115-1156165_old-google-play-icon-png-transparent-png-removebg-preview.png" alt="" class="store-mark" />
+                    <div class="store-title">My apps</div>
+                    <div class="store-actions" aria-hidden="true"><span class="store-search"></span><span class="store-overflow">⋮</span></div>
+                </div>
+                <div class="store-tabs" aria-hidden="true"><span class="selected">INSTALLED</span><span>ALL</span></div>
+                <div class="store-section"><span>Recently updated</span><span>3</span></div>
+                <div id="playstore-list">
+                    <!-- populated by JS -->
+                </div>
+            </div>
+
+            <!-- Downloads View -->
+            <div id="downloads-view" class="hidden-view">
+                <div class="playstore-header" style="height:56px;display:flex;align-items:center;gap:12px;padding:10px;background:#111;color:#fff;">
+                    <img src="/icon03eac41d.png" alt="Downloads" style="height:36px;"/>
+                    <div style="font-weight:600;">Downloads</div>
+                    <div style="flex:1"></div>
+                    <button id="downloads-clear" class="browser-btn" style="background:none;border:none;color:#fff;">Clear</button>
+                    <button id="downloads-close" class="browser-btn" style="background:none;border:none;color:#fff;">Close</button>
+                </div>
+                <div id="downloads-list" style="padding:12px;overflow:auto;height:calc(100% - 56px);background:#0b0b0b;color:#fff;">
+                    <!-- populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Bar -->
+        <div id="navigation-bar">
+            <button id="back-button" class="nav-button">
+                <img src="/android_backbutton.png" alt="Back">
+            </button>
+            <button id="home-button" class="nav-button">
+                <img src="/android_homebutton.png" alt="Home">
+            </button>
+            <button id="recents-button" class="nav-button">
+                <img src="/android_tabbutton.png" alt="Recents">
+            </button>
+        </div>
+        
+        <!-- Floating App Drawer Opener Button -->
+        <button id="app-drawer-opener" class="dock-button floating-opener-button">
+            <img src="/android_appmenu_OPENER.png" alt="Apps Menu">
+        </button>
+    </div>
+    <div id="first-run-setup" class="setup-screen" aria-hidden="true">
+        <section class="setup-page" data-setup-step="welcome">
+            <header class="setup-header"><h1>Welcome</h1></header>
+            <div class="setup-main welcome-main"><div class="setup-language-list" role="listbox" aria-label="Choose language">
+                <button class="language-choice" data-language="English (Singapore)">English (Singapore)</button>
+                <button class="language-choice selected" data-language="English (United Kingdom)">English (United Kingdom)</button>
+                <button class="language-choice" data-language="English (United States)">English (United States)</button>
+            </div><button class="setup-arrow next" id="welcome-next" aria-label="Continue"></button></div>
+            <footer class="setup-footer centered"><button class="setup-link" id="emergency-call">☎ &nbsp;Emergency call</button></footer>
+        </section>
+        <section class="setup-page loading-page" data-setup-step="loading-welcome">
+            <header class="setup-header"><h1>Welcome</h1><div class="setup-progress"><i></i><i></i><i></i><i></i><i></i><i></i></div></header>
+            <div class="setup-main loading-main"><span>Just a sec...</span></div>
+        </section>
+        <section class="setup-page" data-setup-step="wifi">
+            <header class="setup-header"><h1>Select Wi-Fi</h1><button class="setup-more" aria-label="More options">⋮</button></header>
+            <div class="setup-main wifi-main"><div class="wifi-empty">To see available networks, turn Wi-Fi on.</div><button class="other-network" type="button"><span>＋</span> Other network...</button></div>
+            <footer class="setup-footer"><button class="setup-skip" id="wifi-skip">Skip</button></footer>
+        </section>
+        <section class="setup-page loading-page" data-setup-step="loading-google">
+            <header class="setup-header"><h1>Just a sec...</h1><div class="setup-progress"><i></i><i></i><i></i><i></i><i></i><i></i></div></header>
+        </section>
+        <section class="setup-page" data-setup-step="google">
+            <header class="setup-header"><h1>Got Google?</h1></header>
+            <div class="setup-main google-main"><div class="google-copy"><p>Do you have a Google Account?</p><p>If you use Gmail or Google Apps, answer Yes.</p></div><img class="setup-google-art" src="/uploads/welcome-appsthingystuffidk-removebg-preview.png" alt="Google apps"><div class="google-choice-buttons"><button id="google-yes">Yes</button><button id="google-no">No</button></div></div>
+            <footer class="setup-footer"><button class="setup-arrow back" data-setup-back="wifi" aria-label="Back"></button></footer>
+        </section>
+        <section class="setup-page" data-setup-step="name">
+            <header class="setup-header"><h1>This tablet belongs to...</h1></header>
+            <div class="setup-main name-main"><p>The tablet uses your name to personalise some apps.</p><input id="setup-first" class="setup-input" placeholder="First" autocomplete="given-name"><input id="setup-last" class="setup-input" placeholder="Last" autocomplete="family-name"></div>
+            <footer class="setup-footer"><button class="setup-arrow back" data-setup-back="google" aria-label="Back"></button><button class="setup-arrow next" id="name-next" aria-label="Continue"></button></footer>
+        </section>
+        <section class="setup-page" data-setup-step="services">
+            <header class="setup-header"><h1>Google services</h1></header>
+            <div class="setup-main services-main"><p>You agree that your tablet may receive and install updates from Google.</p><p>Your use of this tablet is subject to the privacy policy and other terms.<br><a href="#" id="learn-more">Learn more</a></p></div>
+            <footer class="setup-footer"><button class="setup-arrow back" data-setup-back="name" aria-label="Back"></button><button class="setup-arrow next" id="setup-finish" aria-label="Finish setup"></button></footer>
+        </section>
+    </div>
+    <div id="tutorial-one" class="tutorial-layer" aria-hidden="true"><div class="tutorial-shade"></div><div class="tutorial-orb"><div class="tutorial-welcome-copy"><h2>Welcome!</h2><p>Make yourself at home</p></div></div><div class="tutorial-hint">Create more screens<br>for apps and folders <span>›</span></div><button class="tutorial-ok" id="tutorial-one-ok">OK</button></div>
+    <div id="tutorial-two" class="tutorial-layer" aria-hidden="true"><div class="tutorial-shade"></div><div class="tutorial-banner"><h2>Organize your space</h2><p>Touch &amp; hold background to manage wallpaper, widgets and settings.</p></div><button class="tutorial-ok" id="tutorial-two-ok">OK</button></div>
+    <div id="system-alert" class="system-alert-shade" aria-hidden="true"><div class="system-alert-card" role="alertdialog" aria-modal="true" aria-labelledby="system-alert-message"><div id="system-alert-message" class="system-alert-message"></div><button id="system-alert-ok" type="button">OK</button></div></div>
+    <script type="module" src="script.js"></script>
+</body>
+</html>
+
